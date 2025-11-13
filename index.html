@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Número 2 - Consoantes D, M, V</title>
+    <script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        .bounce {
+            animation: bounce 0.5s ease;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .correct-answer {
+            animation: correctPulse 0.6s ease;
+        }
+        
+        @keyframes correctPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); background-color: #10b981; }
+            100% { transform: scale(1); }
+        }
+        
+        .wrong-answer {
+            animation: wrongShake 0.5s ease;
+        }
+        
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-orange-50 to-red-50 min-h-screen">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // Mapeamento dos áudios (maiúsculas usam áudios das minúsculas)
+        const audioData = {
+            // Letras isoladas
+            'd': 'audios_numero2_d.mp3',
+            'D': 'audios_numero2_d.mp3',
+            'm': 'audios_numero2_m.mp3',
+            'M': 'audios_numero2_m.mp3',
+            'v': 'audios_numero2_v.mp3',
+            'V': 'audios_numero2_v.mp3',
+            // Sílabas com D
+            'da': 'audios_numero2_da.mp3',
+            'Da': 'audios_numero2_da.mp3',
+            'de': 'audios_numero2_de.mp3',
+            'De': 'audios_numero2_de.mp3',
+            'di': 'audios_numero2_di.mp3',
+            'Di': 'audios_numero2_di.mp3',
+            'do': 'audios_numero2_do.mp3',
+            'Do': 'audios_numero2_do.mp3',
+            'du': 'audios_numero2_du.mp3',
+            'Du': 'audios_numero2_du.mp3',
+            // Sílabas com M
+            'ma': 'audios_numero2_ma.mp3',
+            'Ma': 'audios_numero2_ma.mp3',
+            'me': 'audios_numero2_me.mp3',
+            'Me': 'audios_numero2_me.mp3',
+            'mi': 'audios_numero2_mi.mp3',
+            'Mi': 'audios_numero2_mi.mp3',
+            'mo': 'audios_numero2_mo.mp3',
+            'Mo': 'audios_numero2_mo.mp3',
+            'mu': 'audios_numero2_mu.mp3',
+            'Mu': 'audios_numero2_mu.mp3',
+            // Sílabas com V
+            'va': 'audios_numero2_va.mp3',
+            'Va': 'audios_numero2_va.mp3',
+            've': 'audios_numero2_ve.mp3',
+            'Ve': 'audios_numero2_ve.mp3',
+            'vi': 'audios_numero2_vi.mp3',
+            'Vi': 'audios_numero2_vi.mp3',
+            'vo': 'audios_numero2_vo.mp3',
+            'Vo': 'audios_numero2_vo.mp3',
+            'vu': 'audios_numero2_vu.mp3',
+            'Vu': 'audios_numero2_vu.mp3'
+        };
+
+        // Função para baralhar array
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        // Configuração das questões
+        const allQuestionsBase = [
+            // Letras isoladas
+            { sound: 'd', correct: 'd', options: ['d', 'b', 'p', 't'], type: 'letra', uppercase: false },
+            { sound: 'D', correct: 'D', options: ['D', 'B', 'P', 'T'], type: 'letra', uppercase: true },
+            { sound: 'm', correct: 'm', options: ['m', 'n', 'h', 'u'], type: 'letra', uppercase: false },
+            { sound: 'M', correct: 'M', options: ['M', 'N', 'H', 'W'], type: 'letra', uppercase: true },
+            { sound: 'v', correct: 'v', options: ['v', 'u', 'w', 'y'], type: 'letra', uppercase: false },
+            { sound: 'V', correct: 'V', options: ['V', 'U', 'W', 'Y'], type: 'letra', uppercase: true },
+            
+            // Sílabas com D (minúsculas)
+            { sound: 'da', correct: 'da', options: ['da', 'ba', 'pa', 'ta'], type: 'sílaba', uppercase: false },
+            { sound: 'de', correct: 'de', options: ['de', 'be', 'pe', 'te'], type: 'sílaba', uppercase: false },
+            { sound: 'di', correct: 'di', options: ['di', 'bi', 'pi', 'ti'], type: 'sílaba', uppercase: false },
+            { sound: 'do', correct: 'do', options: ['do', 'bo', 'po', 'to'], type: 'sílaba', uppercase: false },
+            { sound: 'du', correct: 'du', options: ['du', 'bu', 'pu', 'tu'], type: 'sílaba', uppercase: false },
+            
+            // Sílabas com D (maiúsculas)
+            { sound: 'Da', correct: 'Da', options: ['Da', 'Ba', 'Pa', 'Ta'], type: 'sílaba', uppercase: true },
+            { sound: 'De', correct: 'De', options: ['De', 'Be', 'Pe', 'Te'], type: 'sílaba', uppercase: true },
+            { sound: 'Di', correct: 'Di', options: ['Di', 'Bi', 'Pi', 'Ti'], type: 'sílaba', uppercase: true },
+            { sound: 'Do', correct: 'Do', options: ['Do', 'Bo', 'Po', 'To'], type: 'sílaba', uppercase: true },
+            { sound: 'Du', correct: 'Du', options: ['Du', 'Bu', 'Pu', 'Tu'], type: 'sílaba', uppercase: true },
+            
+            // Sílabas com M (minúsculas)
+            { sound: 'ma', correct: 'ma', options: ['ma', 'na', 'la', 'ra'], type: 'sílaba', uppercase: false },
+            { sound: 'me', correct: 'me', options: ['me', 'ne', 'le', 're'], type: 'sílaba', uppercase: false },
+            { sound: 'mi', correct: 'mi', options: ['mi', 'ni', 'li', 'ri'], type: 'sílaba', uppercase: false },
+            { sound: 'mo', correct: 'mo', options: ['mo', 'no', 'lo', 'ro'], type: 'sílaba', uppercase: false },
+            { sound: 'mu', correct: 'mu', options: ['mu', 'nu', 'lu', 'ru'], type: 'sílaba', uppercase: false },
+            
+            // Sílabas com M (maiúsculas)
+            { sound: 'Ma', correct: 'Ma', options: ['Ma', 'Na', 'La', 'Ra'], type: 'sílaba', uppercase: true },
+            { sound: 'Me', correct: 'Me', options: ['Me', 'Ne', 'Le', 'Re'], type: 'sílaba', uppercase: true },
+            { sound: 'Mi', correct: 'Mi', options: ['Mi', 'Ni', 'Li', 'Ri'], type: 'sílaba', uppercase: true },
+            { sound: 'Mo', correct: 'Mo', options: ['Mo', 'No', 'Lo', 'Ro'], type: 'sílaba', uppercase: true },
+            { sound: 'Mu', correct: 'Mu', options: ['Mu', 'Nu', 'Lu', 'Ru'], type: 'sílaba', uppercase: true },
+            
+            // Sílabas com V (minúsculas)
+            { sound: 'va', correct: 'va', options: ['va', 'fa', 'ba', 'pa'], type: 'sílaba', uppercase: false },
+            { sound: 've', correct: 've', options: ['ve', 'fe', 'be', 'pe'], type: 'sílaba', uppercase: false },
+            { sound: 'vi', correct: 'vi', options: ['vi', 'fi', 'bi', 'pi'], type: 'sílaba', uppercase: false },
+            { sound: 'vo', correct: 'vo', options: ['vo', 'fo', 'bo', 'po'], type: 'sílaba', uppercase: false },
+            { sound: 'vu', correct: 'vu', options: ['vu', 'fu', 'bu', 'pu'], type: 'sílaba', uppercase: false },
+            
+            // Sílabas com V (maiúsculas)
+            { sound: 'Va', correct: 'Va', options: ['Va', 'Fa', 'Ba', 'Pa'], type: 'sílaba', uppercase: true },
+            { sound: 'Ve', correct: 'Ve', options: ['Ve', 'Fe', 'Be', 'Pe'], type: 'sílaba', uppercase: true },
+            { sound: 'Vi', correct: 'Vi', options: ['Vi', 'Fi', 'Bi', 'Pi'], type: 'sílaba', uppercase: true },
+            { sound: 'Vo', correct: 'Vo', options: ['Vo', 'Fo', 'Bo', 'Po'], type: 'sílaba', uppercase: true },
+            { sound: 'Vu', correct: 'Vu', options: ['Vu', 'Fu', 'Bu', 'Pu'], type: 'sílaba', uppercase: true }
+        ];
+
+        // Baralhar as opções de cada questão E a ordem das questões
+        const allQuestions = shuffleArray(
+            allQuestionsBase.map(q => ({
+                ...q,
+                options: shuffleArray(q.options)
+            }))
+        );
+
+        function Numero2DMV() {
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [selectedAnswer, setSelectedAnswer] = useState(null);
+            const [isCorrect, setIsCorrect] = useState(null);
+            const [score, setScore] = useState(0);
+            const [showResult, setShowResult] = useState(false);
+            const [answers, setAnswers] = useState([]);
+            const [currentAttempts, setCurrentAttempts] = useState([]); // Guarda todas as tentativas da questão atual
+            const [startTime, setStartTime] = useState(Date.now());
+            const [questionStartTime, setQuestionStartTime] = useState(Date.now());
+            const [studentName, setStudentName] = useState('');
+            const [showNameInput, setShowNameInput] = useState(true);
+            const [attempts, setAttempts] = useState(1); // Contador de tentativas
+            const audioRef = useRef(null);
+
+            const currentQ = allQuestions[currentQuestion];
+
+            useEffect(() => {
+                if (!showNameInput && audioRef.current) {
+                    playSound();
+                }
+            }, [currentQuestion, showNameInput]);
+
+            const playSound = () => {
+                if (audioRef.current) {
+                    audioRef.current.currentTime = 0;
+                    audioRef.current.play().catch(e => console.log('Erro ao reproduzir:', e));
+                }
+            };
+
+            const handleAnswerClick = (answer) => {
+                if (selectedAnswer !== null) return;
+
+                const correct = answer === currentQ.correct;
+                const timeSpent = Math.round((Date.now() - questionStartTime) / 1000);
+
+                setSelectedAnswer(answer);
+                setIsCorrect(correct);
+
+                // Adicionar esta tentativa ao histórico
+                const newAttempt = {
+                    selected: answer,
+                    isCorrect: correct,
+                    attemptNumber: attempts
+                };
+                const updatedAttempts = [...currentAttempts, newAttempt];
+                setCurrentAttempts(updatedAttempts);
+
+                if (correct) {
+                    // Guardar resposta correta COM TODAS as tentativas
+                    setAnswers([...answers, {
+                        question: currentQ.sound,
+                        correct: currentQ.correct,
+                        isCorrect: correct,
+                        timeSpent: timeSpent,
+                        attempts: attempts,
+                        allAttempts: updatedAttempts, // Histórico completo
+                        type: currentQ.type === 'letra' ? 'Letra' : 'Sílaba',
+                        case: currentQ.uppercase ? 'Maiúscula' : 'Minúscula'
+                    }]);
+
+                    setScore(score + 1);
+                    
+                    // Avançar para próxima questão e resetar tentativas
+                    setTimeout(() => {
+                        if (currentQuestion < allQuestions.length - 1) {
+                            setCurrentQuestion(currentQuestion + 1);
+                            setSelectedAnswer(null);
+                            setIsCorrect(null);
+                            setQuestionStartTime(Date.now());
+                            setAttempts(1); // Reset tentativas
+                            setCurrentAttempts([]); // Reset histórico
+                        } else {
+                            setShowResult(true);
+                        }
+                    }, 1500);
+                } else {
+                    // Quando erra: incrementar tentativas e volta ao início da mesma questão
+                    setAttempts(attempts + 1);
+                    setTimeout(() => {
+                        setSelectedAnswer(null);
+                        setIsCorrect(null);
+                        // NÃO resetar o tempo - continua a contar
+                        // Tocar som automaticamente quando volta ao início
+                        if (audioRef.current) {
+                            audioRef.current.currentTime = 0;
+                            audioRef.current.play().catch(e => console.log('Erro ao reproduzir:', e));
+                        }
+                    }, 1500);
+                }
+            };
+
+            const resetQuiz = () => {
+                setCurrentQuestion(0);
+                setSelectedAnswer(null);
+                setIsCorrect(null);
+                setScore(0);
+                setShowResult(false);
+                setAnswers([]);
+                setStartTime(Date.now());
+                setQuestionStartTime(Date.now());
+                setShowNameInput(true);
+                setStudentName('');
+            };
+
+            const startQuiz = () => {
+                if (studentName.trim()) {
+                    setShowNameInput(false);
+                    setStartTime(Date.now());
+                    setQuestionStartTime(Date.now());
+                }
+            };
+
+            const copyReport = () => {
+                const totalAttempts = answers.reduce((sum, a) => sum + a.attempts, 0);
+                const avgAttempts = answers.length > 0 ? (totalAttempts / answers.length).toFixed(1) : 0;
+                const firstTryCount = answers.filter(a => a.attempts === 1).length;
+                
+                let reportText = `RELATÓRIO - NÚMERO 2: D, M, V\n`;
+                reportText += `==========================================\n\n`;
+                reportText += `Aluno: ${studentName}\n`;
+                reportText += `Data: ${new Date().toLocaleDateString('pt-PT')}\n`;
+                reportText += `Hora: ${new Date().toLocaleTimeString('pt-PT')}\n\n`;
+                reportText += `RESUMO:\n`;
+                reportText += `- Questões completadas: ${answers.length}/36\n`;
+                reportText += `- Acertos à 1ª tentativa: ${firstTryCount}\n`;
+                reportText += `- Média de tentativas: ${avgAttempts}\n`;
+                reportText += `- Tempo total: ${minutes}:${seconds.toString().padStart(2, '0')}\n\n`;
+                reportText += `DETALHES POR QUESTÃO:\n`;
+                reportText += `==========================================\n\n`;
+                
+                answers.forEach((answer, index) => {
+                    reportText += `${index + 1}. Som: ${answer.question} (${answer.type} ${answer.case})\n`;
+                    reportText += `   Resposta correta: ${answer.correct}\n`;
+                    reportText += `   Tentativas:\n`;
+                    answer.allAttempts.forEach(att => {
+                        reportText += `      ${att.attemptNumber}. ${att.selected} ${att.isCorrect ? '✓ CORRETO' : '✗ ERRADO'}\n`;
+                    });
+                    reportText += `   Tempo: ${answer.timeSpent}s\n\n`;
+                });
+                
+                navigator.clipboard.writeText(reportText).then(() => {
+                    alert('✅ Relatório copiado!\nPodes colar no Word, email ou onde quiseres.');
+                }).catch(() => {
+                    alert('❌ Erro ao copiar. Tenta novamente.');
+                });
+            };
+
+            const downloadWord = () => {
+                const totalAttempts = answers.reduce((sum, a) => sum + a.attempts, 0);
+                const avgAttempts = answers.length > 0 ? (totalAttempts / answers.length).toFixed(1) : 0;
+                const firstTryCount = answers.filter(a => a.attempts === 1).length;
+                
+                let htmlContent = `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Relatório - ${studentName}</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; margin: 20px; }
+                            h1 { color: #ff6b35; }
+                            table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+                            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                            th { background-color: #ff6b35; color: white; }
+                            .correct { background-color: #d4edda; color: #155724; }
+                            .wrong { background-color: #f8d7da; color: #721c24; }
+                            .summary { background-color: #f0f0f0; padding: 15px; border-radius: 5px; margin: 20px 0; }
+                        </style>
+                    </head>
+                    <body>
+                        <h1>📖 Relatório - Número 2: D, M, V</h1>
+                        <p><strong>Aluno:</strong> ${studentName}</p>
+                        <p><strong>Data:</strong> ${new Date().toLocaleDateString('pt-PT')} às ${new Date().toLocaleTimeString('pt-PT')}</p>
+                        
+                        <div class="summary">
+                            <h2>📊 Resumo</h2>
+                            <p><strong>Questões completadas:</strong> ${answers.length}/36</p>
+                            <p><strong>Acertos à 1ª tentativa:</strong> ${firstTryCount}</p>
+                            <p><strong>Média de tentativas:</strong> ${avgAttempts}</p>
+                            <p><strong>Tempo total:</strong> ${minutes}:${seconds.toString().padStart(2, '0')}</p>
+                        </div>
+                        
+                        <h2>📋 Detalhes por Questão</h2>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Som</th>
+                                    <th>Tipo</th>
+                                    <th>Resposta Correta</th>
+                                    <th>Todas as Tentativas</th>
+                                    <th>Tempo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                answers.forEach((answer, index) => {
+                    htmlContent += `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td><strong>${answer.question}</strong></td>
+                            <td>${answer.type} (${answer.case})</td>
+                            <td><strong>${answer.correct}</strong></td>
+                            <td>`;
+                    
+                    answer.allAttempts.forEach(att => {
+                        htmlContent += `<span class="${att.isCorrect ? 'correct' : 'wrong'}">${att.attemptNumber}. ${att.selected} ${att.isCorrect ? '✓' : '✗'}</span> `;
+                    });
+                    
+                    htmlContent += `</td>
+                            <td>${answer.timeSpent}s</td>
+                        </tr>
+                    `;
+                });
+                
+                htmlContent += `
+                            </tbody>
+                        </table>
+                        <br><br>
+                        <p style="color: #666; font-size: 12px;">
+                            Escola Básica de Murraceses - Agrupamento de Escolas de Júlio Dinis<br>
+                            Aplicação: Número 2 - Consoantes D, M, V
+                        </p>
+                    </body>
+                    </html>
+                `;
+                
+                const blob = new Blob([htmlContent], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Relatorio_Numero2_${studentName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.doc`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            };
+
+            const totalTime = Math.round((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(totalTime / 60);
+            const seconds = totalTime % 60;
+
+            if (showNameInput) {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full">
+                            <div className="text-center mb-8">
+                                <div className="text-6xl mb-4">📖</div>
+                                <h1 className="text-3xl font-bold text-gray-800 mb-2">
+                                    Número 2: D, M, V
+                                </h1>
+                                <p className="text-gray-600">
+                                    Ouve o som e escolhe a opção correta!
+                                </p>
+                                <div className="mt-4 bg-orange-50 rounded-xl p-4">
+                                    <p className="text-sm text-gray-700 font-semibold">
+                                        📚 36 questões
+                                    </p>
+                                    <p className="text-xs text-gray-600 mt-1">
+                                        Letras e sílabas (maiúsculas e minúsculas)
+                                    </p>
+                                </div>
+                            </div>
+                            
+                            <div className="mb-6">
+                                <label className="block text-gray-700 font-semibold mb-2">
+                                    Qual é o teu nome?
+                                </label>
+                                <input
+                                    type="text"
+                                    value={studentName}
+                                    onChange={(e) => setStudentName(e.target.value)}
+                                    onKeyPress={(e) => e.key === 'Enter' && startQuiz()}
+                                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-xl focus:border-orange-500 focus:outline-none text-lg"
+                                    placeholder="Escreve o teu nome..."
+                                    autoFocus
+                                />
+                            </div>
+                            
+                            <button
+                                onClick={startQuiz}
+                                disabled={!studentName.trim()}
+                                className="w-full bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold py-4 rounded-xl hover:from-orange-600 hover:to-red-600 transform hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none text-lg"
+                            >
+                                Começar! 🚀
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (showResult) {
+                const percentage = Math.round((score / allQuestions.length) * 100);
+                const totalAttempts = answers.reduce((sum, a) => sum + a.attempts, 0);
+                const avgAttempts = answers.length > 0 ? (totalAttempts / answers.length).toFixed(1) : 0;
+                const firstTryCount = answers.filter(a => a.attempts === 1).length;
+                const isComplete = answers.length === allQuestions.length;
+                
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-4xl w-full">
+                            <div className="text-center mb-8">
+                                <div className="text-7xl mb-4">
+                                    {isComplete && firstTryCount >= 30 ? '🌟' : isComplete && firstTryCount >= 20 ? '😊' : '👏'}
+                                </div>
+                                <h2 className="text-4xl font-bold text-gray-800 mb-2">
+                                    {isComplete ? 'Parabéns' : 'Bom trabalho'}, {studentName}!
+                                </h2>
+                                <p className="text-xl text-gray-600 mb-4">
+                                    {isComplete 
+                                        ? 'Completaste todas as 36 questões!' 
+                                        : `Fizeste ${answers.length} de 36 questões`}
+                                </p>
+                                
+                                <div className="bg-gradient-to-r from-orange-100 to-red-100 rounded-2xl p-6 mb-6">
+                                    <div className="grid grid-cols-3 gap-4 mb-4">
+                                        <div className="bg-white rounded-xl p-4">
+                                            <div className="text-3xl font-bold text-green-600">{firstTryCount}</div>
+                                            <div className="text-sm text-gray-600">Acertos 1ª Tentativa</div>
+                                        </div>
+                                        <div className="bg-white rounded-xl p-4">
+                                            <div className="text-3xl font-bold text-orange-600">{avgAttempts}</div>
+                                            <div className="text-sm text-gray-600">Média de Tentativas</div>
+                                        </div>
+                                        <div className="bg-white rounded-xl p-4">
+                                            <div className="text-3xl font-bold text-blue-600">
+                                                {minutes}:{seconds.toString().padStart(2, '0')}
+                                            </div>
+                                            <div className="text-sm text-gray-600">Tempo Total</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="text-lg font-semibold">
+                                        {isComplete && firstTryCount >= 30 && "Excelente! Quase todas à primeira! ⭐"}
+                                        {isComplete && firstTryCount >= 20 && firstTryCount < 30 && "Muito bom! Continue a praticar! 👏"}
+                                        {isComplete && firstTryCount < 20 && "Completaste tudo! A prática leva à perfeição! 💪"}
+                                        {!isComplete && "Bom trabalho! Podes continuar outra vez! 👍"}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="mb-6">
+                                <h3 className="text-2xl font-bold text-gray-800 mb-4">
+                                    📊 Relatório Detalhado
+                                </h3>
+                                
+                                {!isComplete && (
+                                    <div className="bg-yellow-50 border-2 border-yellow-300 rounded-xl p-4 mb-4">
+                                        <p className="text-yellow-800 font-semibold text-center">
+                                            ℹ️ Teste não completado - Mostrando {answers.length} de 36 questões
+                                        </p>
+                                    </div>
+                                )}
+                                
+                                <div className="bg-gray-50 rounded-xl p-4 max-h-96 overflow-y-auto">
+                                    <table className="w-full">
+                                        <thead className="bg-gray-200 sticky top-0">
+                                            <tr>
+                                                <th className="p-3 text-left rounded-tl-lg">#</th>
+                                                <th className="p-3 text-left">Som</th>
+                                                <th className="p-3 text-left">Tipo</th>
+                                                <th className="p-3 text-left">Resposta Correta</th>
+                                                <th className="p-3 text-left">Todas as Tentativas</th>
+                                                <th className="p-3 text-left">Tempo</th>
+                                                <th className="p-3 text-center rounded-tr-lg">Resultado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {answers.map((answer, index) => (
+                                                <tr key={index} className="border-b border-gray-200 hover:bg-gray-100">
+                                                    <td className="p-3 font-semibold">{index + 1}</td>
+                                                    <td className="p-3 font-bold text-2xl text-orange-600">
+                                                        {answer.question}
+                                                    </td>
+                                                    <td className="p-3 text-sm text-gray-600">
+                                                        {answer.type} ({answer.case})
+                                                    </td>
+                                                    <td className="p-3 font-semibold text-xl text-green-600">
+                                                        {answer.correct}
+                                                    </td>
+                                                    <td className="p-3">
+                                                        {answer.allAttempts && answer.allAttempts.map((att, idx) => (
+                                                            <span key={idx} className="inline-block mr-2 mb-1">
+                                                                <span className={`px-2 py-1 rounded text-sm font-semibold ${att.isCorrect ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'}`}>
+                                                                    {att.attemptNumber}. {att.selected} {att.isCorrect ? '✅' : '❌'}
+                                                                </span>
+                                                            </span>
+                                                        ))}
+                                                    </td>
+                                                    <td className="p-3 text-gray-600">
+                                                        {answer.timeSpent}s
+                                                    </td>
+                                                    <td className="p-3 text-center text-2xl">
+                                                        ✅
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-4">
+                                <button
+                                    onClick={copyReport}
+                                    className="bg-blue-600 text-white font-bold py-4 rounded-xl hover:bg-blue-700 transform hover:scale-105 transition-all"
+                                >
+                                    📋 Copiar Relatório
+                                </button>
+                                <button
+                                    onClick={downloadWord}
+                                    className="bg-green-600 text-white font-bold py-4 rounded-xl hover:bg-green-700 transform hover:scale-105 transition-all"
+                                >
+                                    📄 Descarregar Word
+                                </button>
+                                <button
+                                    onClick={() => window.print()}
+                                    className="bg-gray-600 text-white font-bold py-4 rounded-xl hover:bg-gray-700 transform hover:scale-105 transition-all"
+                                >
+                                    🖨️ Imprimir PDF
+                                </button>
+                            </div>
+                            <button
+                                onClick={resetQuiz}
+                                className="w-full mt-4 bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold py-4 rounded-xl hover:from-orange-600 hover:to-red-600 transform hover:scale-105 transition-all"
+                            >
+                                🔄 Tentar Novamente
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-2xl w-full">
+                        {/* Cabeçalho */}
+                        <div className="mb-8">
+                            <div className="flex justify-between items-center mb-4">
+                                <div>
+                                    <h2 className="text-2xl font-bold text-gray-800">
+                                        Olá, {studentName}! 👋
+                                    </h2>
+                                    <p className="text-sm text-gray-600">Número 2: D, M, V</p>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-sm text-gray-600">Pontuação</div>
+                                    <div className="text-3xl font-bold text-orange-600">
+                                        {score}/{allQuestions.length}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div className="flex items-center gap-2 mb-4">
+                                <div className="flex-1 bg-gray-200 rounded-full h-3">
+                                    <div 
+                                        className="bg-gradient-to-r from-orange-500 to-red-500 h-3 rounded-full transition-all duration-500"
+                                        style={{ width: `${((currentQuestion) / allQuestions.length) * 100}%` }}
+                                    ></div>
+                                </div>
+                                <span className="text-sm font-semibold text-gray-600">
+                                    {currentQuestion + 1}/{allQuestions.length}
+                                </span>
+                            </div>
+                            
+                            {/* Botão Terminar Teste */}
+                            <div className="text-center">
+                                <button
+                                    onClick={() => setShowResult(true)}
+                                    className="bg-gray-500 text-white font-semibold py-2 px-6 rounded-lg hover:bg-gray-600 transition-all text-sm"
+                                >
+                                    🏁 Terminar Teste
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Área do Som */}
+                        <div className="text-center mb-8">
+                            <div className="bg-gradient-to-br from-orange-100 to-red-100 rounded-2xl p-8 mb-6">
+                                <div className="text-6xl mb-4">🎧</div>
+                                <h3 className="text-2xl font-bold text-gray-800 mb-2">
+                                    Ouve com atenção
+                                </h3>
+                                <div className="mb-4">
+                                    <span className="inline-block bg-white px-6 py-3 rounded-xl text-sm font-semibold text-gray-700">
+                                        {currentQ.type === 'letra' ? '🔤 Letra' : '📝 Sílaba'} - {currentQ.uppercase ? 'Maiúscula' : 'Minúscula'}
+                                    </span>
+                                </div>
+                                <button
+                                    onClick={playSound}
+                                    className="bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold py-4 px-8 rounded-xl hover:from-orange-600 hover:to-red-600 transform hover:scale-110 transition-all bounce text-lg"
+                                >
+                                    🔊 Ouvir Som
+                                </button>
+                                <audio ref={audioRef} src={audioData[currentQ.sound]} />
+                            </div>
+
+                            <p className="text-xl font-semibold text-gray-700 mb-4">
+                                {currentQ.type === 'letra' ? 'Qual é a letra que ouviste?' : 'Qual é a sílaba que ouviste?'}
+                            </p>
+                        </div>
+
+                        {/* Opções */}
+                        <div className="grid grid-cols-2 gap-4 mb-6">
+                            {currentQ.options.map((option, index) => {
+                                let buttonClass = "bg-white border-4 border-gray-300 hover:border-orange-400 hover:bg-orange-50";
+                                
+                                if (selectedAnswer === option) {
+                                    if (isCorrect) {
+                                        // Quando acerta: mostra verde
+                                        buttonClass = "bg-green-500 border-green-600 text-white correct-answer";
+                                    } else {
+                                        // Quando erra: mostra só vermelho, NÃO mostra a correta
+                                        buttonClass = "bg-red-500 border-red-600 text-white wrong-answer";
+                                    }
+                                }
+                                // REMOVIDO: else if que mostrava a resposta correta em verde quando errava
+
+                                return (
+                                    <button
+                                        key={index}
+                                        onClick={() => handleAnswerClick(option)}
+                                        disabled={selectedAnswer !== null}
+                                        className={`${buttonClass} font-bold py-8 rounded-2xl transform hover:scale-105 transition-all disabled:transform-none text-4xl`}
+                                    >
+                                        {option}
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {/* Feedback */}
+                        {selectedAnswer !== null && (
+                            <div className={`text-center p-4 rounded-xl mb-4 ${isCorrect ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                <div className="text-3xl mb-2">
+                                    {isCorrect ? '✅ Correto!' : '❌ Ops! Tenta outra vez!'}
+                                </div>
+                                <p className="text-lg font-semibold">
+                                    {isCorrect ? 'Muito bem! A passar para a próxima...' : 'Volta a ouvir o som e tenta novamente!'}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<Numero2DMV />, document.getElementById('root'));
+    </script>
+
+    <style>
+        @media print {
+            body { background: white; }
+            .no-print { display: none; }
+        }
+    </style>
+</body>
+</html>
